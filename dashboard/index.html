@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">◉</div>
+    <div>
+      <h1>Token Radar</h1>
+      <p class="sub">Which protocol's token would be worth the most — and how to farm it first.</p>
+    </div>
+  </div>
+  <div class="meta" id="meta"></div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Views">
+  <button class="tab active" data-view="board" role="tab" aria-selected="true">Board</button>
+  <button class="tab" data-view="live" role="tab" aria-selected="false">Live tokens</button>
+  <button class="tab" data-view="model" role="tab" aria-selected="false">How the model works</button>
+</nav>
+
+<main>
+  <section id="view-board" class="view">
+    <div class="controls">
+      <label class="ctl">Search
+        <input id="q" type="search" placeholder="Name or slug…" autocomplete="off">
+      </label>
+      <label class="ctl">Category
+        <select id="cat"><option value="">All categories</option></select>
+      </label>
+      <label class="ctl">Chain
+        <select id="chain"><option value="">All chains</option></select>
+      </label>
+      <label class="ctl">Scope
+        <select id="scope">
+          <option value="">All 200 rows</option>
+          <option value="watchlist">Watchlist only</option>
+          <option value="early">Early finds (below the floor)</option>
+          <option value="derivative">Flagged derivatives</option>
+        </select>
+      </label>
+      <label class="ctl">Sort by
+        <select id="sort">
+          <option value="implied">Implied value</option>
+          <option value="tvl">TVL</option>
+          <option value="growth">7-day change</option>
+          <option value="age">Age (no-token days)</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </label>
+      <p class="count" id="count" aria-live="polite"></p>
+    </div>
+
+    <div class="legend">
+      <span class="pill watch">★ Watchlist</span> = the snapshot's 40 pre-token protocols at or above $50M TVL.
+      <span class="pill flag">⚑ Derivative</span> = a wrapped, staked or bridged product — ranked at half value, read the flag before farming.
+    </div>
+
+    <div class="tablewrap">
+      <table id="board">
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Protocol</th>
+            <th>Category</th>
+            <th>Chains</th>
+            <th class="num">TVL</th>
+            <th class="num">7d</th>
+            <th class="num">No-token days</th>
+            <th class="num">Implied value</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty" id="empty" hidden>No protocol matches these filters.</p>
+    </div>
+
+    <p class="note">Implied value is this board's own claim from the snapshot's figures — TVL, 7-day change and
+    no-token age — not a prediction that a token launches. “Records no token” means the snapshot's
+    DefiLlama record carries none; a protocol may still have one elsewhere.</p>
+  </section>
+
+  <section id="view-detail" class="view" hidden>
+    <button class="back" id="back">← Back to the board</button>
+    <article id="detail"></article>
+  </section>
+
+  <section id="view-live" class="view" hidden>
+    <h2>Live tokens — what the market already pays</h2>
+    <p class="lede">These protocols already trade, so the board shows the market's own value for them instead of a
+    model's guess. They are not ranked on the board; they are here so you can compare a pre-token
+    protocol's implied value with what a live one is actually worth.</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Protocol</th><th>Category</th><th>Chains</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">7d</th></tr>
+        </thead>
+        <tbody id="live-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="view-model" class="view" hidden>
+    <h2>How the model works — radar-2</h2>
+    <p class="lede">Every implied value is computed from the snapshot alone. No name is ever special-cased; the same
+    five factors score all 200 rows.</p>
+    <div class="formula">
+      <code>implied = TVL × tier(TVL) × growth(7d) × maturity(age) × category × derivative</code>
+    </div>
+    <dl class="factors">
+      <dt>TVL tier — the base multiple</dt>
+      <dd>Value does not scale linearly with size. TVL under $100M scores ×0.50, $100M–$1B ×0.35,
+      $1B–$10B ×0.22, over $10B ×0.13. Small protocols carry more upside per locked dollar.</dd>
+      <dt>Growth — the 7-day change</dt>
+      <dd>Change is clamped to −80%…+200% and weighted ×0.7, so the factor runs 0.44…2.40. A protocol
+      bleeding TVL is punished harder than a flat one is rewarded.</dd>
+      <dt>Maturity — no-token age</dt>
+      <dd>The factor ramps 0.55 → 0.80 in the first 90 days, peaks at 1.00 at two years, then eases back
+      to 0.90: a protocol that ran two years with no token is at its ripest, one that ran five years
+      with no token is less likely ever to launch. Unknown age scores 0.70.</dd>
+      <dt>Category</dt>
+      <dd>Fee-earning categories (DEX, derivatives, lending) ×1.15, yield ×1.08, RWA and stablecoins
+      ×0.92, everything else ×1.00 — from the snapshot's own category field.</dd>
+      <dt>Derivative — the honesty discount</dt>
+      <dd>Wrapped, staked and bridged products of tokens that already trade are ranked at ×0.50 and
+      flagged on the board, instead of being silently included at full value.</dd>
+    </dl>
+    <h3>How the board is built</h3>
+    <ul class="build">
+      <li>40 watchlist rows — every protocol the snapshot's watchlist names (TVL ≥ $50M, records no token, not a wrapped/staked/bridged product).</li>
+      <li>138 early finds — pure pre-token protocols below the $50M floor, by TVL.</li>
+      <li>22 flagged derivatives — the largest remaining pre-token protocols below the floor, halved and flagged.</li>
+      <li>24 live tokens — set aside, shown by market cap, never mixed into the ranking.</li>
+    </ul>
+    <p class="note">Data: DefiLlama protocol snapshot, sealed 2026-11-14. Farm steps are generated from each
+    protocol's own category, chains, TVL and age, and always name a cost and a time.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Token Radar · model radar-2 · snapshot as of <span id="asof"></span> · source: DefiLlama protocols API ·
+  200 rows · <span id="foot-note"></span></p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
